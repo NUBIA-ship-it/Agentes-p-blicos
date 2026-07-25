@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Dos Agentes Públicos (arts. 6º a 10)</title>
+<style>
+  :root{
+    --bg: #0f1720;
+    --panel: #16212c;
+    --panel-2: #1c2a37;
+    --ink: #e8edf2;
+    --ink-dim: #9fb0bd;
+    --line: #2a3a47;
+    --gold: #c9a24b;
+    --certo: #3f9c6d;
+    --errado: #c0563f;
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #17222c 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family: "Georgia", "Iowan Old Style", serif;
+    line-height:1.5;
+    padding:0 0 80px;
+  }
+  header{
+    max-width:760px;
+    margin:0 auto;
+    padding:48px 24px 28px;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-family: "Courier New", monospace;
+    letter-spacing:.14em;
+    font-size:12px;
+    color:var(--gold);
+    text-transform:uppercase;
+  }
+  h1{
+    font-size:32px;
+    margin:10px 0 6px;
+    font-weight:500;
+  }
+  .sub{
+    color:var(--ink-dim);
+    font-size:15px;
+    font-family: Arial, sans-serif;
+  }
+  #progress-wrap{
+    max-width:760px;
+    margin:20px auto 0;
+    padding:0 24px;
+    position:sticky;
+    top:0;
+    z-index:5;
+  }
+  #progress-bar{
+    height:3px;
+    background:var(--line);
+    border-radius:2px;
+    overflow:hidden;
+  }
+  #progress-fill{
+    height:100%;
+    width:0%;
+    background:var(--gold);
+    transition:width .25s ease;
+  }
+  #progress-label{
+    font-family: Arial, sans-serif;
+    font-size:12px;
+    color:var(--ink-dim);
+    margin:6px 0 0;
+    text-align:right;
+  }
+  main{
+    max-width:760px;
+    margin:0 auto;
+    padding:12px 24px;
+  }
+  .question{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px 26px;
+    margin:22px 0;
+  }
+  .qnum{
+    font-family:"Courier New", monospace;
+    color:var(--gold);
+    font-size:13px;
+    letter-spacing:.08em;
+  }
+  .qtext{
+    font-size:18px;
+    margin:8px 0 18px;
+  }
+  .choices{
+    display:flex;
+    gap:12px;
+  }
+  .choice{
+    flex:1;
+    font-family: Arial, sans-serif;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:.03em;
+    padding:12px 0;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    color:var(--ink-dim);
+    cursor:pointer;
+    text-align:center;
+    transition: all .15s ease;
+    user-select:none;
+  }
+  .choice:hover{ border-color: var(--gold); color:var(--ink); }
+  .choice.selected-certo{
+    background: rgba(63,156,109,.16);
+    border-color: var(--certo);
+    color:#bfe8cf;
+  }
+  .choice.selected-errado{
+    background: rgba(192,86,63,.16);
+    border-color: var(--errado);
+    color:#f0c3b6;
+  }
+
+  .result-icon{
+    display:inline-block;
+    width:22px;height:22px;
+    border-radius:50%;
+    text-align:center;
+    line-height:22px;
+    font-size:13px;
+    font-family: Arial, sans-serif;
+    font-weight:700;
+    margin-right:8px;
+    vertical-align:middle;
+  }
+  .ok .result-icon{ background:var(--certo); color:#08150e;}
+  .bad .result-icon{ background:var(--errado); color:#170805;}
+  .justificativa{
+    display:none;
+    margin-top:16px;
+    padding-top:14px;
+    border-top:1px dashed var(--line);
+    font-family: Arial, sans-serif;
+    font-size:14px;
+    color:var(--ink-dim);
+  }
+  .justificativa .tag{
+    font-weight:700;
+    font-size:12px;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+  }
+  .ok .justificativa .tag{ color:var(--certo);}
+  .bad .justificativa .tag{ color:var(--errado);}
+
+  .peek-toggle{
+    display:inline-block;
+    margin-top:16px;
+    font-family: Arial, sans-serif;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:.02em;
+    color:var(--gold);
+    cursor:pointer;
+    text-decoration:underline;
+    text-decoration-color: rgba(201,162,75,.4);
+    text-underline-offset:3px;
+    user-select:none;
+  }
+  .peek-toggle:hover{ text-decoration-color: var(--gold); }
+  .peek-content{
+    display:none;
+    margin-top:12px;
+    padding-top:14px;
+    border-top:1px dashed var(--line);
+    font-family: Arial, sans-serif;
+    font-size:14px;
+    color:var(--ink-dim);
+  }
+  .peek-content .tag{
+    font-weight:700;
+    font-size:12px;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    color:var(--gold);
+  }
+  .question.locked .peek-toggle{ display:none; }
+  .question.locked .peek-content{ display:none !important; }
+
+  #submit-wrap{
+    max-width:760px;
+    margin:32px auto;
+    padding:0 24px;
+    text-align:center;
+  }
+  #submit-btn{
+    font-family: Arial, sans-serif;
+    font-size:16px;
+    font-weight:700;
+    letter-spacing:.04em;
+    padding:14px 40px;
+    border-radius:8px;
+    border:1px solid var(--gold);
+    background:transparent;
+    color:var(--gold);
+    cursor:pointer;
+    transition: all .2s ease;
+  }
+  #submit-btn:hover:not(:disabled){ background:var(--gold); color:#0f1720; }
+  #submit-btn:disabled{
+    opacity:.35;
+    cursor:not-allowed;
+    border-color:var(--line);
+    color:var(--ink-dim);
+  }
+  #hint{
+    font-family: Arial, sans-serif;
+    font-size:12.5px;
+    color:var(--ink-dim);
+    margin-top:10px;
+  }
+
+  #score-panel{
+    display:none;
+    max-width:760px;
+    margin:0 auto 30px;
+    padding:0 24px;
+  }
+  #score-card{
+    background:var(--panel);
+    border:1px solid var(--gold);
+    border-radius:var(--radius);
+    padding:26px 28px;
+    text-align:center;
+  }
+  #score-number{
+    font-size:44px;
+    color:var(--gold);
+    font-weight:500;
+  }
+  #score-text{
+    font-family: Arial, sans-serif;
+    color:var(--ink-dim);
+    font-size:14px;
+    margin-top:4px;
+  }
+
+  .question.locked .choice{ pointer-events:none; }
+  .question.unanswered{ border-color:#5a3a2a; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Lei 14.133/2021 · Arts. 6º a 10</div>
+  <h1>Quiz — Dos Agentes Públicos</h1>
+  <div class="sub">20 questões sobre definições (art. 6º) e agentes públicos (arts. 7º a 10). Você pode conferir o gabarito de cada questão individualmente clicando em "Ver gabarito e comentário", ou responder todas e clicar em Enviar para ver o resultado completo com pontuação.</div>
+</header>
+
+<div id="progress-wrap">
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <div id="progress-label"><span id="answered-count">0</span> de 20 respondidas</div>
+</div>
+
+<main id="quiz-container"></main>
+
+<div id="submit-wrap">
+  <button id="submit-btn" disabled>Enviar respostas</button>
+  <div id="hint">Responda todas as questões para habilitar o envio</div>
+</div>
+
+<div id="score-panel">
+  <div id="score-card">
+    <div id="score-number"></div>
+    <div id="score-text"></div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  { text: "O art. 6º da Lei 14.133/21 é conhecido como o \"artigo coringa\" da lei, pois reúne as principais definições utilizadas na norma.", answer: "certo", just: "O art. 6º funciona como um \"dicionário jurídico de licitação\", trazendo 60 incisos com os principais conceitos." },
+  { text: "O art. 6º possui 60 incisos, trazendo as principais definições relacionadas a licitações e contratos.", answer: "certo", just: "São exatamente 60 incisos com os conceitos dos institutos jurídicos da lei." },
+  { text: "Agente público, para os fins da Lei 14.133/21, é apenas aquele que ingressa na Administração Pública por meio de concurso público.", answer: "errado", just: "O conceito é amplo: abrange eleição, nomeação, designação, contratação ou qualquer outra forma de investidura ou vínculo (art. 6º, V)." },
+  { text: "Autoridade, segundo a Lei 14.133/21, é o agente público dotado de poder de decisão.", answer: "certo", just: "Definição literal do art. 6º, inciso VI." },
+  { text: "Comissão de contratação é o conjunto de agentes públicos indicados pela Administração, em caráter permanente ou especial, para receber, examinar e julgar documentos relativos às licitações.", answer: "certo", just: "Definição literal do art. 6º, inciso L." },
+  { text: "O agente de contratação pode ser qualquer pessoa física contratada externamente pela Administração, sem vínculo efetivo.", answer: "errado", just: "O agente de contratação deve ser necessariamente servidor efetivo ou empregado público dos quadros permanentes." },
+  { text: "Os agentes públicos \"em geral\" devem, necessariamente, ser servidores efetivos ou empregados públicos dos quadros permanentes.", answer: "errado", just: "Para os agentes em geral essa é apenas uma preferência; a exigência necessária vale para o agente de contratação." },
+  { text: "É vedada a designação do mesmo agente público para atuação simultânea em funções mais suscetíveis a riscos, em observância ao princípio da segregação de funções.", answer: "certo", just: "Essa vedação reduz a possibilidade de ocultação de erros e fraudes na contratação." },
+  { text: "Os agentes públicos designados para atuar em licitações e contratos podem ter parentesco de até 3º grau com licitantes ou contratados habituais da Administração, sem qualquer restrição.", answer: "errado", just: "A lei veda esse parentesco (até o 3º grau) com licitantes ou contratados habituais." },
+  { text: "O agente de contratação atua até a fase de assinatura do contrato, não tendo mais atribuições após a homologação.", answer: "errado", just: "O agente de contratação atua até a homologação, e não até a assinatura do contrato." },
+  { text: "É permitida a contratação de empresa ou profissional especializado para assessorar o agente de contratação.", answer: "certo", just: "Previsão do art. 8º, §4º." },
+  { text: "O agente de contratação responde individualmente pelos atos que praticar, mesmo quando induzido a erro pela atuação da equipe de apoio.", answer: "errado", just: "Ele não responde individualmente quando induzido a erro pela atuação da equipe de apoio." },
+  { text: "No pregão, o agente de contratação é chamado de pregoeiro; no leilão, de leiloeiro.", answer: "certo", just: "Previsão do art. 8º, §5º (pregoeiro) e art. 31 (leiloeiro)." },
+  { text: "A comissão de contratação, quando instituída, deve ter no mínimo 3 membros.", answer: "certo", just: "Exigência expressa para a formação da comissão de contratação." },
+  { text: "Os membros da comissão de contratação respondem solidariamente pelos atos praticados, inclusive quando registrarem formalmente sua divergência.", answer: "errado", just: "Respondem solidariamente, exceto o membro que registrar formalmente sua divergência." },
+  { text: "No diálogo competitivo, a atuação por meio de comissão de contratação é facultativa, podendo ser substituída por agente de contratação único.", answer: "errado", just: "No diálogo competitivo, a comissão de contratação é obrigatória (art. 32)." },
+  { text: "É vedado ao agente público, nos atos que praticar, estabelecer preferências ou distinções em razão da naturalidade, sede ou domicílio dos licitantes.", answer: "certo", just: "Vedação prevista no art. 9º, I, alínea \"b\"." },
+  { text: "A Lei 14.133/21 permite o tratamento diferenciado entre empresas brasileiras e estrangeiras quanto à moeda, modalidade e local de pagamento, quando houver financiamento de agência internacional.", answer: "errado", just: "Essa conduta é expressamente vedada, mesmo havendo financiamento de agência internacional (art. 9º, II)." },
+  { text: "O agente público pode opor resistência injustificada ao andamento dos processos, desde que motive formalmente sua decisão.", answer: "errado", just: "Essa conduta é vedada pelo art. 9º, III, independentemente de motivação." },
+  { text: "Quando o agente público pratica ato com estrita observância de parecer jurídico, a advocacia pública pode promover sua representação judicial ou extrajudicial, mesmo que ele não ocupe mais o cargo em que praticou o ato.", answer: "certo", just: "Previsão do art. 10, que abrange inclusive quem não ocupa mais o cargo, emprego ou função em que o ato foi praticado." },
+];
+
+const userAnswers = new Array(questions.length).fill(null);
+const container = document.getElementById('quiz-container');
+const submitBtn = document.getElementById('submit-btn');
+const hint = document.getElementById('hint');
+const answeredCountEl = document.getElementById('answered-count');
+const progressFill = document.getElementById('progress-fill');
+
+questions.forEach((q, i) => {
+  const div = document.createElement('div');
+  div.className = 'question';
+  div.id = 'q' + i;
+  div.innerHTML = `
+    <div class="qnum">QUESTÃO ${i + 1} / ${questions.length}</div>
+    <div class="qtext">${q.text}</div>
+    <div class="choices">
+      <div class="choice" data-value="certo" onclick="selectAnswer(${i}, 'certo')">CERTO</div>
+      <div class="choice" data-value="errado" onclick="selectAnswer(${i}, 'errado')">ERRADO</div>
+    </div>
+    <div class="peek-toggle" onclick="togglePeek(${i})">Ver gabarito e comentário</div>
+    <div class="peek-content">
+      <span class="tag">Resposta correta: ${q.answer.toUpperCase()}</span>
+      <div class="just-text" style="margin-top:6px;">${q.just}</div>
+    </div>
+    <div class="justificativa">
+      <span class="tag"></span>
+      <div class="just-text" style="margin-top:6px;"></div>
+    </div>
+  `;
+  container.appendChild(div);
+});
+
+function togglePeek(index) {
+  const qDiv = document.getElementById('q' + index);
+  const content = qDiv.querySelector('.peek-content');
+  const toggle = qDiv.querySelector('.peek-toggle');
+  const isVisible = content.style.display === 'block';
+  content.style.display = isVisible ? 'none' : 'block';
+  toggle.textContent = isVisible ? 'Ver gabarito e comentário' : 'Ocultar gabarito e comentário';
+}
+
+function selectAnswer(index, value) {
+  userAnswers[index] = value;
+  const qDiv = document.getElementById('q' + index);
+  const choices = qDiv.querySelectorAll('.choice');
+  choices.forEach(c => {
+    c.classList.remove('selected-certo', 'selected-errado');
+    if (c.dataset.value === value) {
+      c.classList.add(value === 'certo' ? 'selected-certo' : 'selected-errado');
+    }
+  });
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = userAnswers.filter(a => a !== null).length;
+  answeredCountEl.textContent = answered;
+  progressFill.style.width = (answered / questions.length * 100) + '%';
+  submitBtn.disabled = answered < questions.length;
+  hint.textContent = answered < questions.length
+    ? `Responda todas as questões para habilitar o envio (faltam ${questions.length - answered})`
+    : 'Todas as questões respondidas — pronto para enviar';
+}
+
+submitBtn.addEventListener('click', () => {
+  if (userAnswers.includes(null)) return;
+
+  let score = 0;
+  questions.forEach((q, i) => {
+    const qDiv = document.getElementById('q' + i);
+    qDiv.classList.add('locked');
+    const isCorrect = userAnswers[i] === q.answer;
+    if (isCorrect) score++;
+
+    qDiv.classList.add(isCorrect ? 'ok' : 'bad');
+
+    const just = qDiv.querySelector('.justificativa');
+    const tag = just.querySelector('.tag');
+    const justText = just.querySelector('.just-text');
+    tag.innerHTML = `<span class="result-icon">${isCorrect ? '✓' : '✕'}</span>${isCorrect ? 'Você acertou' : 'Você errou'} — resposta correta: ${q.answer.toUpperCase()}`;
+    justText.textContent = q.just;
+    just.style.display = 'block';
+  });
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Respostas enviadas';
+  hint.textContent = 'Gabarito e justificativas exibidos abaixo de cada questão';
+
+  const scorePanel = document.getElementById('score-panel');
+  const scoreNumber = document.getElementById('score-number');
+  const scoreText = document.getElementById('score-text');
+  scoreNumber.textContent = score + ' / ' + questions.length;
+  const pct = Math.round(score / questions.length * 100);
+  scoreText.textContent = `${pct}% de aproveitamento`;
+  scorePanel.style.display = 'block';
+
+  document.getElementById('progress-wrap').scrollIntoView({ behavior: 'smooth' });
+});
+
+updateProgress();
+</script>
+
+</body>
+</html>
